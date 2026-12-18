@@ -15,91 +15,125 @@ class TaskManagementSeeder extends Seeder
 {
     public function run(): void
     {
-        // Create 2 companies
+        // Create two companies if they do not exist.
         $companies = collect();
 
         for ($i = 1; $i <= 2; $i++) {
-            $companies->push(Company::create([
-                'name' => "Company $i",
-                'email' => "company$i@example.com",
-                'phone' => "079000000$i",
-                'address' => "Jordan",
-            ]));
+            $companies->push(
+                Company::firstOrCreate(
+                    ['email' => "company$i@example.com"],
+                    [
+                        'name' => "Company $i",
+                        'phone' => "079000000$i",
+                        'address' => 'Jordan',
+                    ]
+                )
+            );
         }
 
-        // Create 4 departments
+        // Create two departments per company.
         $departments = collect();
 
         foreach ($companies as $company) {
             for ($i = 1; $i <= 2; $i++) {
-                $departments->push(Department::create([
-                    'company_id' => $company->id,
-                    'name' => "Department $i - Company {$company->id}",
-                    'description' => "Department description",
-                ]));
+                $departments->push(
+                    Department::firstOrCreate(
+                        [
+                            'company_id' => $company->id,
+                            'name' => "Department $i - Company {$company->id}",
+                        ],
+                        ['description' => 'Department description']
+                    )
+                );
             }
         }
 
-        // Create 1 admin
-        User::create([
-            'name' => 'System Admin',
-            'email' => 'admin@taskflow.test',
-            'password' => Hash::make('password123'),
-            'role' => 'admin',
-            'is_active' => true,
-        ]);
+        // Administrator
+        User::updateOrCreate(
+            ['email' => 'admin@ionbit.test'],
+            [
+                'name' => 'System Admin',
+                'password' => Hash::make('password'),
+                'role' => 'admin',
+                'department_id' => null,
+                'is_active' => true,
+            ]
+        );
 
-        // Create 2 managers
+        // Managers
         for ($i = 1; $i <= 2; $i++) {
-            User::create([
-                'name' => "Manager $i",
-                'email' => "manager$i@taskflow.test",
-                'password' => Hash::make('password123'),
-                'department_id' => $departments[$i - 1]->id,
-                'role' => 'manager',
-                'is_active' => true,
-            ]);
+            User::updateOrCreate(
+                ['email' => "manager$i@ionbit.test"],
+                [
+                    'name' => "Manager $i",
+                    'password' => Hash::make('password'),
+                    'department_id' => $departments[$i - 1]->id,
+                    'role' => 'manager',
+                    'is_active' => true,
+                ]
+            );
         }
 
-        // Create 10 employees
+        // Ten active employees
         for ($i = 1; $i <= 10; $i++) {
-            User::create([
-                'name' => "Employee $i",
-                'email' => "employee$i@taskflow.test",
-                'password' => Hash::make('password123'),
-                'department_id' => $departments->random()->id,
-                'role' => 'employee',
-                'is_active' => true,
-            ]);
+            User::updateOrCreate(
+                ['email' => "employee$i@ionbit.test"],
+                [
+                    'name' => "Employee $i",
+                    'password' => Hash::make('password'),
+                    'department_id' => $departments[($i - 1) % $departments->count()]->id,
+                    'role' => 'employee',
+                    'is_active' => true,
+                ]
+            );
         }
 
-        $employees = User::where('role', 'employee')->get();
-        $creators = User::whereIn('role', ['admin', 'manager'])->get();
+        // Inactive employee for login testing
+        User::updateOrCreate(
+            ['email' => 'inactive@ionbit.test'],
+            [
+                'name' => 'Inactive Employee',
+                'password' => Hash::make('password'),
+                'department_id' => $departments[0]->id,
+                'role' => 'employee',
+                'is_active' => false,
+            ]
+        );
 
-        // Create 30 tasks
-        for ($i = 1; $i <= 30; $i++) {
-            $task = Task::factory()->create([
-                'department_id' => $departments->random()->id,
-                'created_by' => $creators->random()->id,
-                'assigned_to' => $employees->random()->id,
-                'user_id' => $creators->random()->id,
-            ]);
+        // Seed 30 tasks only when no tasks exist.
+        if (Task::count() === 0) {
+            $employees = User::where('role', 'employee')
+                ->where('is_active', true)
+                ->get();
 
-            // Add random comments
-            for ($j = 0; $j < rand(0, 3); $j++) {
-                TaskComment::create([
+            $creators = User::whereIn('role', ['admin', 'manager'])
+                ->where('is_active', true)
+                ->get();
+
+            for ($i = 1; $i <= 30; $i++) {
+                $creator = $creators->random();
+
+                $task = Task::factory()->create([
+                    'department_id' => $departments->random()->id,
+                    'created_by' => $creator->id,
+                    'assigned_to' => $employees->random()->id,
+                    'user_id' => $creator->id,
+                ]);
+
+                for ($j = 0; $j < rand(0, 3); $j++) {
+                    TaskComment::create([
+                        'task_id' => $task->id,
+                        'user_id' => $employees->random()->id,
+                        'body' => fake()->sentence(),
+                    ]);
+                }
+
+                TaskActivity::create([
                     'task_id' => $task->id,
-                    'user_id' => $employees->random()->id,
-                    'body' => fake()->sentence(),
+                    'user_id' => $task->created_by,
+                    'action' => 'created',
                 ]);
             }
-
-            // Add a sample activity
-            TaskActivity::create([
-                'task_id' => $task->id,
-                'user_id' => $task->created_by,
-                'action' => 'created',
-            ]);
         }
     }
 }

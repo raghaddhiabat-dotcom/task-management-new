@@ -50,6 +50,17 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Prevent inactive users from logging in.
+        if (! Auth::user()->is_active) {
+            Auth::logout();
+
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'هذا الحساب موقوف، يرجى التواصل مع الإدارة',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
