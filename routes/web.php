@@ -1,8 +1,15 @@
 <?php
 
+use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TaskCommentController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskStatusController;
+use App\Http\Controllers\TaskTrashController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -11,33 +18,53 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'active'])->group(function () {
 
-    // Dashboard
     Route::get('/dashboard', DashboardController::class)
         ->name('dashboard');
 
-    // Tasks
-    Route::get('/tasks', [TaskController::class, 'index'])
-        ->name('tasks.index');
+    // Notification Routes
+    Route::get('/notifications/{notification}/open', [NotificationController::class, 'open'])
+        ->name('notifications.open');
 
-    Route::get('/tasks/{task}', [TaskController::class, 'show'])
-        ->name('tasks.show');
+    // Task Trash Routes
+    Route::get('/tasks/trash', [TaskTrashController::class, 'index'])
+        ->name('tasks.trash');
 
-    // Admin-only pages
+    Route::patch('/tasks/trash/{task}/restore', [TaskTrashController::class, 'restore'])
+        ->name('tasks.restore');
+
+    Route::delete('/tasks/trash/{task}/force', [TaskTrashController::class, 'forceDelete'])
+        ->name('tasks.force-delete');
+
+    // Task Comments Routes
+    Route::post('/tasks/{task}/comments', [TaskCommentController::class, 'store'])
+        ->name('tasks.comments.store');
+
+    Route::delete('/tasks/{task}/comments/{comment}', [TaskCommentController::class, 'destroy'])
+        ->name('tasks.comments.destroy');
+
+    // Task Status Route
+    Route::patch('/tasks/{task}/status', [TaskStatusController::class, 'update'])
+        ->name('tasks.status.update');
+
+    // Task Management Routes
+    Route::resource('tasks', TaskController::class);
+
+    // Admin Management Routes
     Route::middleware('role:admin')->prefix('admin')->group(function () {
-        Route::get('/companies', function () {
-            return view('admin.companies');
-        })->name('admin.companies');
 
-        Route::get('/departments', function () {
-            return view('admin.departments');
-        })->name('admin.departments');
+        Route::resource('companies', CompanyController::class);
 
-        Route::get('/users', function () {
-            return view('admin.users');
-        })->name('admin.users');
+        Route::resource('departments', DepartmentController::class);
+
+        Route::resource('users', UserController::class);
+
+        Route::patch(
+            '/users/{user}/reset-password',
+            [UserController::class, 'resetPassword']
+        )->name('users.reset-password');
     });
 
-    // Profile
+    // Profile Routes
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->name('profile.edit');
 

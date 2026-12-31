@@ -14,40 +14,52 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
+        $tasks = Task::visibleTo($user);
+
+        $taskStats = [
+            'total' => (clone $tasks)->count(),
+
+            'pending' => (clone $tasks)
+                ->where('status', 'pending')
+                ->count(),
+
+            'in_progress' => (clone $tasks)
+                ->where('status', 'in_progress')
+                ->count(),
+
+            'completed' => (clone $tasks)
+                ->where('status', 'completed')
+                ->count(),
+
+            'cancelled' => (clone $tasks)
+                ->where('status', 'cancelled')
+                ->count(),
+
+            'overdue' => (clone $tasks)
+                ->whereNotNull('due_date')
+                ->whereDate('due_date', '<', today())
+                ->whereNotIn('status', ['completed', 'cancelled'])
+                ->count(),
+        ];
+
         if ($user->isAdmin()) {
-            $stats = [
+            $stats = array_merge([
                 'companies' => Company::count(),
                 'departments' => Department::count(),
                 'users' => User::count(),
-                'tasks' => Task::count(),
-            ];
-        } elseif ($user->isManager()) {
-            $tasks = Task::visibleTo($user);
-
-            $stats = [
-                'total' => (clone $tasks)->count(),
-                'pending' => (clone $tasks)->where('status', 'pending')->count(),
-                'in_progress' => (clone $tasks)->where('status', 'in_progress')->count(),
-                'completed' => (clone $tasks)->where('status', 'completed')->count(),
-                'overdue' => (clone $tasks)
-                    ->whereDate('due_date', '<', today())
-                    ->whereNotIn('status', ['completed', 'cancelled'])
-                    ->count(),
-            ];
+                'tasks' => $taskStats['total'],
+            ], $taskStats);
         } else {
-            $tasks = Task::visibleTo($user);
+            $stats = $taskStats;
+        }
 
-            $stats = [
-                'total' => (clone $tasks)->count(),
-                'pending' => (clone $tasks)->where('status', 'pending')->count(),
-                'in_progress' => (clone $tasks)->where('status', 'in_progress')->count(),
-                'completed' => (clone $tasks)->where('status', 'completed')->count(),
-                'next_due' => (clone $tasks)
-                    ->whereDate('due_date', '>=', today())
-                    ->whereNotIn('status', ['completed', 'cancelled'])
-                    ->orderBy('due_date')
-                    ->first(),
-            ];
+        if ($user->isEmployee()) {
+            $stats['next_due'] = Task::visibleTo($user)
+                ->whereNotNull('due_date')
+                ->whereDate('due_date', '>=', today())
+                ->whereNotIn('status', ['completed', 'cancelled'])
+                ->orderBy('due_date')
+                ->first();
         }
 
         return view('dashboard', compact('stats', 'user'));

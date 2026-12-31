@@ -43,8 +43,15 @@ class TaskPolicy
 
     public function update(User $user, Task $task): bool
     {
-        return $user->is_active
-            && $user->isManager()
+        if (! $user->is_active) {
+            return false;
+        }
+
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isManager()
             && $this->view($user, $task);
     }
 
@@ -53,10 +60,24 @@ class TaskPolicy
         return $this->update($user, $task);
     }
 
+    public function restore(User $user, Task $task): bool
+    {
+        return $this->delete($user, $task);
+    }
+
+    public function forceDelete(User $user, Task $task): bool
+    {
+        return $user->is_active && $user->isAdmin();
+    }
+
     public function updateStatus(User $user, Task $task): bool
     {
         if (! $user->is_active) {
             return false;
+        }
+
+        if ($user->isAdmin()) {
+            return true;
         }
 
         if ($user->isManager()) {
@@ -69,12 +90,19 @@ class TaskPolicy
 
     public function assign(User $user, Task $task, User $assignee): bool
     {
-        return $user->is_active
-            && $user->isManager()
-            && $this->view($user, $task)
-            && $assignee->is_active
-            && $assignee->isEmployee()
-            && $assignee->department_id === $user->department_id;
+        if (! $user->is_active
+            || ! $assignee->is_active
+            || ! $assignee->isEmployee()
+            || $assignee->department_id !== $task->department_id) {
+            return false;
+        }
+
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isManager()
+            && $this->view($user, $task);
     }
 
     public function comment(User $user, Task $task): bool
