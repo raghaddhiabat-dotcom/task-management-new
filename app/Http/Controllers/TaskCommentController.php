@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Models\TaskComment;
+use App\Models\User;
+use App\Notifications\NewTaskCommentNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -22,6 +24,28 @@ class TaskCommentController extends Controller
             'user_id' => $request->user()->id,
             'body' => $validated['body'],
         ]);
+
+        // Notify the task creator and assigned employee.
+        $recipientIds = collect([
+            $task->created_by,
+            $task->assigned_to,
+        ])
+            ->filter()
+            ->unique()
+            ->reject(fn ($id) => (int) $id === (int) $request->user()->id);
+
+        if ($recipientIds->isNotEmpty()) {
+            $recipients = User::whereIn('id', $recipientIds)->get();
+
+            foreach ($recipients as $recipient) {
+                $recipient->notify(
+                    new NewTaskCommentNotification(
+                        $task,
+                        $request->user()->name
+                    )
+                );
+            }
+        }
 
         return redirect()
             ->route('tasks.show', $task)

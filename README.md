@@ -1,76 +1,102 @@
 # Task Management System
 
-A role-based Task Management System built with Laravel 11, PHP, MySQL, Laravel Breeze (Blade), and Tailwind CSS.
+A role-based Task Management System developed using Laravel 11, PHP, MySQL, Laravel Breeze (Blade), and Tailwind CSS.
 
 Developed as part of the Ionbit training assignments.
 
 ## Project Overview
 
-The application manages companies, departments, users, and tasks, with authentication and role-based authorization.
+The system provides a centralized platform for managing companies, departments, employees, and tasks.
 
-## Task 2 — Database Design and Eloquent
+It includes authentication, role-based authorization, task tracking, comments, activity history, and database notifications.
 
-- Database migrations for companies, departments, users, and tasks.
-- Eloquent model relationships.
-- Database seeders with sample data.
-- Entity Relationship Diagram (ERD) available at `docs/erd.png`.
-- Task fields include title, description, status, priority, due date, department, creator, and assignee.
+## Technologies
 
-## Task 3 — Authentication and Authorization
+- Laravel 11
+- PHP
+- MySQL / MariaDB
+- Laravel Breeze
+- Blade Templates
+- Tailwind CSS
+- Git and GitHub
 
-### Authentication
+## Main Features
 
-- Laravel Breeze authentication using Blade.
-- Login and logout functionality.
-- Public registration disabled (`GET /register` and `POST /register` return 404).
-- Inactive users cannot log in.
-- Users deactivated during an active session are logged out.
+### Authentication and Security
+
+- Secure login and logout.
+- Public registration disabled.
+- Inactive accounts cannot access the system.
+- Role-based access control using middleware and Laravel policies.
+- Unauthorized operations are blocked.
 
 ### User Roles
 
 | Role | Permissions |
 |------|-------------|
-| Admin | Full access to tasks and administrative pages |
-| Manager | View and manage tasks within their department |
-| Employee | View assigned or self-created tasks; update status of assigned tasks; comment on visible tasks |
+| Admin | Manage companies, departments, users, and tasks |
+| Manager | Manage authorized tasks within their department |
+| Employee | View authorized tasks, update assigned task status, and add comments |
 
-Authorization is enforced using middleware, Laravel Gates, and `TaskPolicy`.
+### Administrative Management
+
+- Company management.
+- Department management.
+- User management.
+- Account activation and deactivation.
+- Password reset by administrators.
+
+### Task Management
+
+- Create, view, edit, and delete authorized tasks.
+- Assign tasks to employees.
+- Track status and priority.
+- Set task due dates.
+- Filter and search tasks.
+- Restore soft-deleted tasks.
+- Permanently delete tasks through the authorized trash workflow.
+
+### Task Collaboration
+
+- Add and delete authorized comments.
+- Record task activity history.
+- Track task status changes.
+- Automatically update completion timestamps.
+
+### Notifications
+
+Database notifications are implemented for:
+
+1. Task assignment.
+2. Task status changes.
+3. New task comments.
+
+The notification system includes:
+
+- Unread notification count.
+- Notification dropdown.
+- All notifications page.
+- Mark all notifications as read.
+- Open a task from its notification.
+- Automatically mark opened notifications as read.
 
 ### Dashboards
 
-- **Admin:** Company, department, user, and task statistics.
-- **Manager:** Department task statistics, including overdue tasks.
-- **Employee:** Personal task statistics and nearest upcoming due date.
+Role-specific dashboards provide relevant task and management statistics.
 
-### Protected Pages
+## Project Structure
 
-| URL | Access |
-|-----|--------|
-| `/dashboard` | Authenticated, active users |
-| `/tasks` | Tasks visible to the authenticated user |
-| `/tasks/{task}` | Users authorized to view the task |
-| `/admin/companies` | Admin only |
-| `/admin/departments` | Admin only |
-| `/admin/users` | Admin only |
+Important application directories:
 
-The admin pages currently display placeholder views. Task creation, editing, deletion, assignment, status updates, and comments are defined in the authorization policy but do not yet have complete management interfaces.
-
-## Demo Accounts
-
-All demo accounts use the password: `password`
-
-| Role | Email | Status |
-|------|-------|--------|
-| Admin | admin@ionbit.test | Active |
-| Manager — Department 1 | manager1@ionbit.test | Active |
-| Manager — Department 2 | manager2@ionbit.test | Active |
-| Employee | employee1@ionbit.test | Active |
-| Employee | employee2@ionbit.test | Active |
-| Inactive Employee | inactive@ionbit.test | Inactive |
-
-Additional employee accounts are available from `employee3@ionbit.test` through `employee10@ionbit.test`.
-
-These accounts are for local demonstration only. Do not use the demo credentials in a production environment.
+- `app/Http/Controllers/` — Application controllers.
+- `app/Models/` — Eloquent models.
+- `app/Policies/` — Authorization policies.
+- `app/Notifications/` — Database notification classes.
+- `app/Observers/` — Model event observers.
+- `resources/views/` — Blade templates.
+- `routes/web.php` — Web routes.
+- `database/migrations/` — Database schema.
+- `database/seeders/` — Demo data.
 
 ## Local Installation
 
@@ -78,10 +104,10 @@ These accounts are for local demonstration only. Do not use the demo credentials
 
 - PHP 8.2 or later
 - Composer
-- MySQL
+- MySQL or MariaDB
 - Node.js and npm
 
-### Setup
+### Installation Steps
 
 1. Clone the repository:
 
@@ -90,22 +116,21 @@ These accounts are for local demonstration only. Do not use the demo credentials
    cd task-management-new
    ```
 
-2. Install PHP dependencies:
+2. Install dependencies:
 
    ```bash
    composer install
+   npm install
    ```
 
-3. Create the environment configuration:
+3. Create the environment file:
 
    ```bash
    cp .env.example .env
    php artisan key:generate
    ```
 
-   On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp` if needed.
-
-4. Create an empty MySQL database named `task_management` and configure the database credentials in `.env`.
+4. Create an empty database and configure the database connection in `.env`.
 
 5. Run migrations:
 
@@ -113,16 +138,15 @@ These accounts are for local demonstration only. Do not use the demo credentials
    php artisan migrate
    ```
 
-6. Populate demo data:
+6. Seed demo data if required:
 
    ```bash
    php artisan db:seed --class=TaskManagementSeeder
    ```
 
-7. Install and build frontend assets:
+7. Build frontend assets:
 
    ```bash
-   npm install
    npm run build
    ```
 
@@ -132,40 +156,92 @@ These accounts are for local demonstration only. Do not use the demo credentials
    php artisan serve
    ```
 
-9. Open `http://127.0.0.1:8000` and log in with a demo account.
+9. Open:
 
-**Important:** Do not use `php artisan migrate:fresh` on a database containing valuable data. It drops existing tables.
+   http://127.0.0.1:8000
+
+**Warning:** Do not run `migrate:fresh` against a database containing important data.
+
+## Demo Accounts
+
+The project includes sample accounts for demonstrating the three user roles.
+
+| Role | Email |
+|------|-------|
+| Admin | admin@ionbit.test |
+| Manager | manager1@ionbit.test |
+| Manager | manager2@ionbit.test |
+| Employee | employee1@ionbit.test |
+| Employee | employee2@ionbit.test |
+
+Demo passwords depend on the local database setup. Demo accounts must not be used in production.
 
 ## Testing
 
-Run the automated test suite:
+Run:
 
 ```bash
 php artisan test
 ```
 
-Latest local test result:
+Latest automated test result:
 
-- 25 tests passed
-- 61 assertions
-- 0 failed tests
+- 25 tests passed.
+- 61 assertions.
+- No failed tests.
 
-Additional manual checks were performed for role-based navigation, unauthorized access (403), disabled registration (404), and inactive-user login rejection.
+Manual checks include:
+
+- Role-based access restrictions.
+- Unauthorized task access.
+- Task comments and notifications.
+- Task status changes.
+- Completion timestamps.
+- Task activity history.
+- Notification read status.
+
+The automated suite does not yet provide complete coverage of all Task 4 workflows.
+
+## Database Design
+
+The database includes companies, departments, users, tasks, comments, activities, and notifications.
+
+ERD: `docs/erd.png` (if included in the repository).
 
 ## Screenshots
 
-Application screenshots will be added under `docs/screenshots/`.
+Application screenshots can be stored under `docs/screenshots/`.
 
-## Technologies
+Recommended screenshots:
 
-- Laravel 11
-- PHP
-- MySQL
-- Laravel Breeze
-- Blade
-- Tailwind CSS
-- Git and GitHub
+- Admin dashboard.
+- Manager dashboard.
+- Employee dashboard.
+- Task details.
+- Task activity history.
+- Notification dropdown.
+- Notifications page.
+
+## Demonstration Video
+
+A demonstration video should cover:
+
+- Administrator operations.
+- Manager operations.
+- Employee operations.
+- Task management.
+- Comments and activity history.
+- Notifications.
+- Authorization restrictions.
+
+Video link: To be added.
+
+## Repository
+
+https://github.com/raghaddhiabat-dotcom/task-management-new
 
 ## Project Status
 
-Task 2 database implementation and Task 3 authentication/authorization implementation are available in this repository.
+Core Task Management System features have been implemented, including role-based management, task collaboration, activity history, and database notifications.
+
+Final requirement verification and release preparation remain in progress.

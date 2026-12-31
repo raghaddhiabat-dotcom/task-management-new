@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Task;
+use App\Models\User;
+use App\Notifications\TaskStatusChangedNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -24,9 +26,10 @@ class TaskStatusController extends Controller
             ],
         ]);
 
+        $oldStatus = $task->status;
         $newStatus = $data['status'];
 
-        if ($task->status === $newStatus) {
+        if ($oldStatus === $newStatus) {
             return back()->with(
                 'success',
                 'حالة المهمة لم تتغير'
@@ -35,13 +38,34 @@ class TaskStatusController extends Controller
 
         $task->status = $newStatus;
 
-        if ($newStatus === 'completed') {
-            $task->completed_at = now();
-        } else {
-            $task->completed_at = null;
-        }
+        $task->completed_at = $newStatus === 'completed'
+            ? now()
+            : null;
 
         $task->save();
+
+        // Notify the task creator and department managers.
+        $recipients = User::query()
+            ->where(function ($query) use ($task) {
+                $query->where('id', $task->created_by)
+                    ->orWhere(function ($managerQuery) use ($task) {
+                        $managerQuery
+                            ->where('role', 'manager')
+                            ->where('department_id', $task->department_id);
+                    });
+            })
+            ->where('id', '!=', $request->user()->id)
+            ->get();
+
+        foreach ($recipients as $recipient) {
+            $recipient->notify(
+                new TaskStatusChangedNotification(
+                    $task,
+                    $oldStatus,
+                    $newStatus
+                )
+            );
+        }
 
         return redirect()
             ->route('tasks.show', $task)
